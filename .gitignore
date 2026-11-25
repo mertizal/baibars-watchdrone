@@ -1,0 +1,26 @@
+# Assignment and planning documents in the repository root
+/*.docx
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Java / Maven
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / Expo
+**/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+*.iml
