@@ -11,7 +11,7 @@
 
 # Java / Maven
 **/target/
-.mvn/wrapper/maven-wrapper.jar
+simulator/local-drones.json
 
 # Node / Expo
 **/node_modules/

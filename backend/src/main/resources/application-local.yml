@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+app:
+  bootstrap:
+    enabled: true
+    admin-email: ${DEMO_ADMIN_EMAIL}
+    admin-password: ${DEMO_ADMIN_PASSWORD}
+    operator-email: ${DEMO_OPERATOR_EMAIL}
+    operator-password: ${DEMO_OPERATOR_PASSWORD}
+    device-keys: ${DEVICE_KEY_IST_01},${DEVICE_KEY_IST_02},${DEVICE_KEY_IST_03},${DEVICE_KEY_IST_04},${DEVICE_KEY_IST_05},${DEVICE_KEY_IST_06},${DEVICE_KEY_IST_07},${DEVICE_KEY_IST_08},${DEVICE_KEY_IST_09},${DEVICE_KEY_IST_10}
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

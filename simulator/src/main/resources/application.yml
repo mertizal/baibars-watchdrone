@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: dronewatch-simulator
+dronewatch:
+  simulator:
+    backend-base-url: ${SIMULATOR_BACKEND_BASE_URL:http://localhost:8080}
+    state-file: ${SIMULATOR_STATE_FILE:simulator/local-drones.json}
+    tick-millis: ${SIMULATOR_TICK_MILLIS:2000}
+    request-timeout-millis: ${SIMULATOR_REQUEST_TIMEOUT_MILLIS:3000}
+    battery-drain-pct-per-tick: ${SIMULATOR_BATTERY_DRAIN_PCT_PER_TICK:0.02}

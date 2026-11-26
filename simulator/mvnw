@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_DIR=$SCRIPT_DIR
+while [ ! -f "$PROJECT_DIR/.mvn/wrapper/maven-wrapper.properties" ] && [ "$PROJECT_DIR" != / ]; do
+  PROJECT_DIR=$(dirname "$PROJECT_DIR")
+done
+if [ ! -f "$PROJECT_DIR/.mvn/wrapper/maven-wrapper.properties" ]; then
+  echo "Maven wrapper configuration not found" >&2
+  exit 1
+fi
+exec java -Dmaven.multiModuleProjectDirectory="$PROJECT_DIR" -classpath "$PROJECT_DIR/.mvn/wrapper/maven-wrapper.jar" org.apache.maven.wrapper.MavenWrapperMain "$@"
