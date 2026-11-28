@@ -1,4 +1,4 @@
-.PHONY: db-up db-down backend-up backend-down backend-logs backend-run backend-test simulator-up simulator-down simulator-logs simulator-seed simulator-seed-demo simulator-restore simulator-list simulator-remove simulator-set
+.PHONY: db-up db-down backend-up backend-down backend-logs backend-run backend-test simulator-up simulator-down simulator-logs simulator-seed simulator-seed-demo simulator-restore simulator-list simulator-remove simulator-set mobile-up mobile-down mobile-logs
 db-up:
 	docker compose --env-file .env -f backend/compose.yml up -d dronewatch-postgres
 
@@ -19,6 +19,15 @@ backend-run:
 
 backend-test:
 	cd backend && ./mvnw test
+
+mobile-up:
+	docker compose --env-file .env -f backend/compose.yml up -d --build dronewatch-mobile
+
+mobile-down:
+	docker compose --env-file .env -f backend/compose.yml stop dronewatch-mobile
+
+mobile-logs:
+	docker compose --env-file .env -f backend/compose.yml logs -f dronewatch-mobile
 
 simulator-up:
 	docker compose --env-file .env -f backend/compose.yml up -d --build dronewatch-simulator

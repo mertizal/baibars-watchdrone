@@ -1,6 +1,24 @@
 name: dronewatch
 
 services:
+  dronewatch-mobile:
+    container_name: dronewatch-mobile
+    image: dronewatch-mobile:local
+    build:
+      context: ../mobile
+      dockerfile: Dockerfile
+    environment:
+      EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:8091}
+      EXPO_PACKAGER_PROXY_URL: ${EXPO_PACKAGER_PROXY_URL:-http://localhost:8092}
+    volumes:
+      - ${HOME}/.expo:/root/.expo:ro
+    ports:
+      - "8092:8081"
+    depends_on:
+      dronewatch-backend-api:
+        condition: service_healthy
+    restart: unless-stopped
+
   dronewatch-simulator:
     container_name: dronewatch-simulator
     image: dronewatch-simulator:local
@@ -50,7 +68,7 @@ services:
       DEVICE_KEY_IST_09: ${DEVICE_KEY_IST_09:?Set DEVICE_KEY_IST_09 in root .env}
       DEVICE_KEY_IST_10: ${DEVICE_KEY_IST_10:?Set DEVICE_KEY_IST_10 in root .env}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "8091:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1"]
       interval: 5s

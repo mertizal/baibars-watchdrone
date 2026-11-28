@@ -95,7 +95,16 @@ public class LocalDemoDataBootstrap {
 
     private void createUserIfMissing(String email, String rawPassword, String displayName, UserRole role, Fleet fleet) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        if (userRepository.findByEmail(normalizedEmail).isPresent()) return;
+        var existingUser = userRepository.findByEmail(normalizedEmail);
+        if (existingUser.isPresent()) {
+            User user = existingUser.get();
+            if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+                user.setPasswordHash(passwordEncoder.encode(rawPassword));
+                userRepository.save(user);
+                log.info("Local demo account password synchronized role={} email={}", role, normalizedEmail);
+            }
+            return;
+        }
         User user = User.account(normalizedEmail, passwordEncoder.encode(rawPassword), displayName, role);
         if (fleet != null) user.getFleets().add(fleet);
         userRepository.save(user);

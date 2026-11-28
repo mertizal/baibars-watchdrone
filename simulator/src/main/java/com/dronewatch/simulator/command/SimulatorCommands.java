@@ -17,8 +17,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /** One-shot local management commands. Admin credentials are used here and never in the running drone client. */
@@ -74,7 +76,7 @@ public class SimulatorCommands {
         for (JsonNode drone : drones) {
             existing.add(new SimulatedDroneConfig(
                     UUID.fromString(drone.path("droneId").asText()), fleetId, drone.path("name").asText(),
-                    drone.path("deviceKey").asText(), 41.0082, 28.9784, 100, 8, 90, 100,
+                    drone.path("deviceKey").asText(), 36.8142, 34.5871, 100, 8, 90, 100,
                     FlightStatus.IN_FLIGHT, MotionMode.MOVING, true));
         }
         store.save(existing);
@@ -84,17 +86,24 @@ public class SimulatorCommands {
     private void seedDemo(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("Usage: seed-demo <fleet-name>");
         String token = login();
-        UUID fleetId = findFleet(token, args[1]);
-        JsonNode snapshots = request("GET", "/api/v1/fleets/" + fleetId + "/drones", token, null);
+        findFleet(token, args[1]);
+        Map<String, UUID> fleetIdsByDroneName = new HashMap<>();
+        for (JsonNode fleet : request("GET", "/api/v1/fleets", token, null)) {
+            UUID accessibleFleetId = UUID.fromString(fleet.path("id").asText());
+            JsonNode fleetDrones = request("GET", "/api/v1/fleets/" + accessibleFleetId + "/drones", token, null);
+            for (JsonNode drone : fleetDrones) fleetIdsByDroneName.put(drone.path("name").asText(), accessibleFleetId);
+        }
         List<SimulatedDroneConfig> configs = new ArrayList<>(store.load().stream()
                 .filter(config -> !config.name().matches("IST-01-DR-\\d{2}")).toList());
         for (int i = 1; i <= 10; i++) {
             String name = "IST-01-DR-%02d".formatted(i);
             String key = System.getenv("DEVICE_KEY_IST_%02d".formatted(i));
             if (key == null || key.isBlank()) throw new IllegalStateException("DEVICE_KEY_IST_%02d is missing from the environment".formatted(i));
-            JsonNode drone = findByName(snapshots, name);
-            configs.add(new SimulatedDroneConfig(UUID.fromString(drone.path("id").asText()), fleetId, name, key,
-                    41.0082 + i * 0.0005, 28.9784 + i * 0.0005, 100, 8, 90, 100,
+            UUID droneFleetId = fleetIdsByDroneName.get(name);
+            if (droneFleetId == null) throw new IllegalStateException("Backend has no accessible demo drone " + name);
+            JsonNode drone = findDroneAcrossAccessibleFleets(token, droneFleetId, name);
+            configs.add(new SimulatedDroneConfig(UUID.fromString(drone.path("id").asText()), droneFleetId, name, key,
+                    36.8142 + i * 0.00035, 34.5871 + i * 0.00035, 100, 8, 90, 100,
                     FlightStatus.IN_FLIGHT, MotionMode.MOVING, true));
         }
         store.save(configs);
@@ -112,7 +121,7 @@ public class SimulatorCommands {
         configs.removeIf(config -> config.name().equals(args[2]));
         configs.add(new SimulatedDroneConfig(UUID.fromString(rotated.path("droneId").asText()), fleetId,
                 rotated.path("name").asText(), rotated.path("deviceKey").asText(),
-                existingDrone.path("lat").asDouble(41.0082), existingDrone.path("lng").asDouble(28.9784),
+                existingDrone.path("lat").asDouble(36.8142), existingDrone.path("lng").asDouble(34.5871),
                 existingDrone.path("altitudeM").asDouble(100), existingDrone.path("speedMs").asDouble(8),
                 existingDrone.path("headingDeg").asDouble(90), existingDrone.path("batteryPct").asDouble(100),
                 FlightStatus.valueOf(existingDrone.path("status").asText("IN_FLIGHT")), MotionMode.MOVING, true));
@@ -141,29 +150,35 @@ public class SimulatorCommands {
     }
 
     private void set(String[] args) throws Exception {
-        if (args.length != 4) throw new IllegalArgumentException("Usage: set <drone-name> <lat|lng|batteryPct|altitudeM|speedMs|headingDeg|status|mode> <value>");
+        if (args.length < 4 || (args.length - 2) % 2 != 0) throw new IllegalArgumentException("Usage: set <drone-name> <field> <value> [<field> <value> ...]");
         List<SimulatedDroneConfig> configs = new ArrayList<>(store.load());
         int index = -1;
         for (int i = 0; i < configs.size(); i++) if (configs.get(i).name().equals(args[1])) index = i;
         if (index < 0) throw new IllegalArgumentException("No simulator drone named " + args[1]);
         SimulatedDroneConfig c = configs.get(index);
         double lat=c.lat(), lng=c.lng(), altitude=c.altitudeM(), speed=c.speedMs(), heading=c.headingDeg(), battery=c.batteryPct();
-        FlightStatus status=c.status(); MotionMode mode=c.motionMode();
-        switch (args[2]) {
-            case "lat" -> lat = bounded(args[3], -90, 90, "lat");
-            case "lng" -> lng = bounded(args[3], -180, 180, "lng");
-            case "batteryPct" -> battery = bounded(args[3], 0, 100, "batteryPct");
-            case "altitudeM" -> altitude = bounded(args[3], 0, 100000, "altitudeM");
-            case "speedMs" -> speed = bounded(args[3], 0, 1000, "speedMs");
-            case "headingDeg" -> heading = bounded(args[3], 0, 359.999, "headingDeg");
-            case "status" -> status = FlightStatus.valueOf(args[3].toUpperCase(Locale.ROOT));
-            case "mode" -> mode = MotionMode.valueOf(args[3].toUpperCase(Locale.ROOT));
-            default -> throw new IllegalArgumentException("Unknown field " + args[2]);
+        FlightStatus status=c.status(); MotionMode mode=c.motionMode(); boolean enabled=c.enabled(); UUID fleetId=c.fleetId();
+        for (int argument = 2; argument < args.length; argument += 2) {
+            String field = args[argument];
+            String value = args[argument + 1];
+            switch (field) {
+                case "lat" -> lat = bounded(value, -90, 90, field);
+                case "lng" -> lng = bounded(value, -180, 180, field);
+                case "batteryPct" -> battery = bounded(value, 0, 100, field);
+                case "altitudeM" -> altitude = bounded(value, 0, 100000, field);
+                case "speedMs" -> speed = bounded(value, 0, 1000, field);
+                case "headingDeg" -> heading = bounded(value, 0, 359.999, field);
+                case "status" -> status = FlightStatus.valueOf(value.toUpperCase(Locale.ROOT));
+                case "mode" -> mode = MotionMode.valueOf(value.toUpperCase(Locale.ROOT));
+                case "enabled" -> enabled = parseBoolean(value);
+                case "fleetId" -> fleetId = UUID.fromString(value);
+                default -> throw new IllegalArgumentException("Unknown field " + field);
+            }
         }
-        configs.set(index, new SimulatedDroneConfig(c.droneId(), c.fleetId(), c.name(), c.deviceKey(),
-                lat, lng, altitude, speed, heading, battery, status, mode, c.enabled()));
+        configs.set(index, new SimulatedDroneConfig(c.droneId(), fleetId, c.name(), c.deviceKey(),
+                lat, lng, altitude, speed, heading, battery, status, mode, enabled));
         store.save(configs);
-        System.out.printf("Updated %s %s=%s.%n", c.name(), args[2], args[3]);
+        System.out.printf("Updated %s with %d field change(s).%n", c.name(), (args.length - 2) / 2);
     }
 
     private String login() throws Exception {
@@ -200,6 +215,16 @@ public class SimulatorCommands {
         throw new IllegalStateException("Backend fleet is missing the demo drone " + name);
     }
 
+    private JsonNode findDroneAcrossAccessibleFleets(String token, UUID fleetId, String name) throws Exception {
+        return findByName(request("GET", "/api/v1/fleets/" + fleetId + "/drones", token, null), name);
+    }
+
+    private static boolean parseBoolean(String value) {
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        throw new IllegalArgumentException("enabled must be true or false");
+    }
+
     private static double bounded(String value, double min, double max, String field) {
         double parsed = Double.parseDouble(value);
         if (!Double.isFinite(parsed) || parsed < min || parsed > max) throw new IllegalArgumentException(field + " must be between " + min + " and " + max);
@@ -212,7 +237,7 @@ public class SimulatorCommands {
     }
 
     private static String usage() {
-        return "Commands: seed <fleet-name> <count> [name-prefix] | seed-demo <fleet-name> | restore <fleet-name> <drone-name> | list | remove <drone-name> | set <drone-name> <field> <value>";
+        return "Commands: seed <fleet-name> <count> [name-prefix] | seed-demo <fleet-name> | restore <fleet-name> <drone-name> | list | remove <drone-name> | set <drone-name> <field> <value> [<field> <value> ...]";
     }
 
 }
