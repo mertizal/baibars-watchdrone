@@ -45,18 +45,51 @@ Backend kullanıcı, fleet, drone, cihaz anahtarı ve telemetri geçmişinin sah
 
 Repo kökünde çalışın:
 
-```sh
-cp .env.example .env
-```
-
-`.env` dosyasındaki `REPLACE_...` alanlarını yerel değerlerle değiştirin. JWT anahtarı ve cihaz anahtarları için:
+Repo kökündeki `.env.example` dosyasının adını `.env` olarak değiştirip kullanın. Dosyadaki `REPLACE_...` değerlerini kendi yerel değerlerinizle doldurun. JWT anahtarı ve cihaz anahtarları için:
 
 ```sh
 openssl rand -base64 32
 openssl rand -hex 32
 ```
 
-İlk komutun çıktısını `JWT_SECRET_BASE64` için, birbirinden farklı ikinci tipte çıktıları `DEVICE_KEY_IST_01` … `DEVICE_KEY_IST_10` için kullanın. PostgreSQL parolasını `.env` içindeki `POSTGRES_PASSWORD` ve `SPRING_DATASOURCE_PASSWORD` alanlarında aynı tutun. Demo admin/operator e-posta ve parolalarını da yerel değerlerle değiştirin. `.env` Git'e eklenmemelidir.
+İlk komutun çıktısını `JWT_SECRET_BASE64` için, birbirinden farklı ikinci tipte çıktıları `DEVICE_KEY_IST_01` … `DEVICE_KEY_IST_10` için kullanın. PostgreSQL parolasını `POSTGRES_PASSWORD` ve `SPRING_DATASOURCE_PASSWORD` alanlarında aynı tutun. Demo admin/operator e-posta ve parolalarını da belirleyin. Gerekli değişkenlerin tam listesi aşağıdadır.
+
+```dotenv
+POSTGRES_DB=dronewatch
+POSTGRES_USER=dronewatch_app
+POSTGRES_PASSWORD=<yerel-veritabani-parolasi>
+POSTGRES_VOLUME_NAME=dronewatch-postgres-data
+POSTGRES_VOLUME_EXTERNAL=false
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/dronewatch
+SPRING_DATASOURCE_USERNAME=dronewatch_app
+SPRING_DATASOURCE_PASSWORD=<POSTGRES_PASSWORD-ile-ayni>
+JWT_SECRET_BASE64=<openssl-rand-base64-32-ciktisi>
+JWT_TTL_SECONDS=900
+JWT_ISSUER=dronewatch-api
+JWT_AUDIENCE=dronewatch-mobile
+OFFLINE_THRESHOLD_SECONDS=30
+OFFLINE_SCAN_SECONDS=5
+CORS_ALLOWED_ORIGINS=http://localhost:8092
+DEMO_ADMIN_EMAIL=admin@example.test
+DEMO_ADMIN_PASSWORD=<yerel-admin-parolasi>
+DEMO_OPERATOR_EMAIL=operator@example.test
+DEMO_OPERATOR_PASSWORD=<yerel-operator-parolasi>
+DEVICE_KEY_IST_01=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_02=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_03=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_04=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_05=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_06=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_07=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_08=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_09=<openssl-rand-hex-32-ciktisi>
+DEVICE_KEY_IST_10=<openssl-rand-hex-32-ciktisi>
+SIMULATOR_TICK_MILLIS=2000
+EXPO_PUBLIC_API_URL=http://<MAC_LAN_IP>:8091
+EXPO_PACKAGER_PROXY_URL=http://<MAC_LAN_IP>:8092
+```
+
+`.env` yerel sırları içerir; Git'e eklemeyin. `.env.example` şablonunu repoda olduğu gibi bırakın.
 
 Mac'in ağ IP'sini öğrenin (örnek: `192.168.1.25`) ve telefondan test edecekseniz `.env` içinde `EXPO_PUBLIC_API_URL` ile `EXPO_PACKAGER_PROXY_URL` değerlerini bu IP'ye göre düzenleyin. Portlar sırasıyla `8091` ve `8092`'dir.
 
@@ -82,11 +115,16 @@ Yerel servis adresleri:
 - OpenAPI JSON: `http://localhost:8091/v3/api-docs`
 - Expo Metro: `http://localhost:8092`
 
-Local profilde backend `IST-01` filosu, demo hesapları ve 10 drone'u hazırlar. Demo drone'ları simülatöre alıp telemetri başlatın:
+İlk `make backend-up` açılışında local backend seed'i admin/operator hesaplarını, `IST-01` filosunu ve 10 drone kaydını oluşturur. Compose içindeki tek seferlik `dronewatch-simulator-seed` servisi API sağlıklı olduktan sonra bu 10 drone'u simulator state'ine otomatik yazar; uzun çalışan simulator da telemetri göndermeye başlar. **İlk kurulumda ayrıca kullanıcı, filo veya drone oluşturmanız ya da `make simulator-seed-demo` çalıştırmanız gerekmez.** Başarılı başlangıçta `IST-01-DR-01` … `IST-01-DR-10` olmak üzere **10 demo drone** bulunur.
 
-```sh
-make simulator-seed-demo
-```
+### Demo test kullanıcıları
+
+| Rol | Kullanıcı adı (e-posta) | Şifre                                           |
+|---|---|-------------------------------------------------|
+| Admin | `admin@example.test` (veya `.env` içindeki `DEMO_ADMIN_EMAIL`) | password                                        |
+| Operator | `operator@example.test` (veya `.env` içindeki `DEMO_OPERATOR_EMAIL`) | password |
+
+Bu iki hesap ilk açılışta otomatik oluşturulur. Repo herkese açık olduğundan çalışan ortak parolaları kaynak koda yazmıyoruz; `.env.example` bilerek yer tutucu içerir. Kurulum sırasında belirlediğiniz parolayı kullanın. Admin tüm filoları, operator kendisine atanmış filoyu görür.
 
 Demo verileri tekrarlanabilir şekilde hazırlanmıştır. Seed komutu veritabanını sıfırlamaz. Container'lardan çıkmak için `make backend-down` kullanın; Postgres ve simulator state volume'leri korunur.
 

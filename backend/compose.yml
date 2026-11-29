@@ -34,7 +34,38 @@ services:
     depends_on:
       dronewatch-backend-api:
         condition: service_healthy
+      dronewatch-simulator-seed:
+        condition: service_completed_successfully
     restart: unless-stopped
+
+  # Prepares the private simulator state automatically on every compose startup.
+  # The backend local profile has already created these ten demo drone records.
+  dronewatch-simulator-seed:
+    image: dronewatch-simulator:local
+    build:
+      context: ../simulator
+      dockerfile: Dockerfile
+    command: ["seed-demo", "IST-01"]
+    environment:
+      SIMULATOR_BACKEND_BASE_URL: http://dronewatch-backend-api:8080
+      SIMULATOR_STATE_FILE: /var/lib/dronewatch/local-drones.json
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL:?Set DEMO_ADMIN_EMAIL in root .env}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Set DEMO_ADMIN_PASSWORD in root .env}
+      DEVICE_KEY_IST_01: ${DEVICE_KEY_IST_01:?Set DEVICE_KEY_IST_01 in root .env}
+      DEVICE_KEY_IST_02: ${DEVICE_KEY_IST_02:?Set DEVICE_KEY_IST_02 in root .env}
+      DEVICE_KEY_IST_03: ${DEVICE_KEY_IST_03:?Set DEVICE_KEY_IST_03 in root .env}
+      DEVICE_KEY_IST_04: ${DEVICE_KEY_IST_04:?Set DEVICE_KEY_IST_04 in root .env}
+      DEVICE_KEY_IST_05: ${DEVICE_KEY_IST_05:?Set DEVICE_KEY_IST_05 in root .env}
+      DEVICE_KEY_IST_06: ${DEVICE_KEY_IST_06:?Set DEVICE_KEY_IST_06 in root .env}
+      DEVICE_KEY_IST_07: ${DEVICE_KEY_IST_07:?Set DEVICE_KEY_IST_07 in root .env}
+      DEVICE_KEY_IST_08: ${DEVICE_KEY_IST_08:?Set DEVICE_KEY_IST_08 in root .env}
+      DEVICE_KEY_IST_09: ${DEVICE_KEY_IST_09:?Set DEVICE_KEY_IST_09 in root .env}
+      DEVICE_KEY_IST_10: ${DEVICE_KEY_IST_10:?Set DEVICE_KEY_IST_10 in root .env}
+    volumes:
+      - simulator_state:/var/lib/dronewatch
+    depends_on:
+      dronewatch-backend-api:
+        condition: service_healthy
 
   dronewatch-backend-api:
     container_name: dronewatch-backend-api
