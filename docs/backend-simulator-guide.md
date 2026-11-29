@@ -194,7 +194,7 @@ sequenceDiagram
   W-->>M: 15 sn aralıkla HEARTBEAT
 ```
 
-**Mobil REST snapshot'ı neden ayrıca gerekli?** WebSocket geçmiş mesaj kuyruğu değildir; istemci kapalıyken event kaçabilir. Yeniden bağlanmada mobil REST'ten güncel fleet snapshot'ını almalı, o sırada gelen WebSocket event'lerini geçici tamponlamalı ve snapshot'ın `version`'ı ile event `version`'larını kıyaslayıp eski olanları atmalıdır. Böylece snapshot HTTP isteği sürerken gelen değişiklik kaybolmaz. Bu iş akışının mobil uygulama kodu henüz yazılmadı.
+**Mobil REST snapshot'ı neden ayrıca gerekli?** WebSocket geçmiş mesaj kuyruğu değildir; istemci kapalıyken event kaçabilir. Yeniden bağlanmada mobil REST'ten güncel fleet snapshot'ını alır, o sırada gelen WebSocket event'lerini geçici tamponlar ve snapshot'ın `version`'ı ile event `version`'larını kıyaslayıp eski olanları atar. Böylece snapshot HTTP isteği sürerken gelen değişiklik kaybolmaz. İş akışı `mobile/src/realtime/useFleetRealtime.ts` içinde uygulanmıştır; ayrıntılı mesaj sözleşmesi ve event açıklaması için [`websocket-event-architecture.md`](websocket-event-architecture.md) dosyasına bak.
 
 ## 8. Simulator domaini ve çalışma döngüsü
 
@@ -307,4 +307,4 @@ HTTP POST ... completed
 9. `DroneStateChangedEvent`, `DroneWebSocketHandler`, `RealtimeAuthorizationService`: commit sonrası istemci yayını.
 10. `ConnectivityWatcher`: telemetry kesilince ONLINE'dan OFFLINE'a geçiş.
 
-Mobil tarafa geçerken mobil uygulamanın iki farklı kimliği olacağını unutma: kullanıcı REST/WebSocket için JWT taşır; drone cihaz anahtarı yalnız simulator/cihazdan ingest içindir. Mobil harita drone snapshot'ını REST'ten alır, güncellemeleri yetkilendirilmiş WebSocket `DRONE_STATE` event'lerinden işler.
+Mobil istemci iki farklı kimliği birbirinden ayırır: kullanıcı REST/WebSocket için JWT taşır; drone cihaz anahtarı yalnız simulator/cihazdan ingest içindir. Mobil harita drone snapshot'ını REST'ten alır, güncellemeleri yetkilendirilmiş WebSocket `DRONE_STATE` mesajlarından işler. Drone geçmişi de REST telemetry ve event endpoint'lerinden okunur.
