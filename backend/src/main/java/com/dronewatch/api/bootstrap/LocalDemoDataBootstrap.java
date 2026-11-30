@@ -29,7 +29,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class LocalDemoDataBootstrap {
     private static final Logger log = LoggerFactory.getLogger(LocalDemoDataBootstrap.class);
-    private static final int DEMO_DRONE_COUNT = 10;
+    private static final int DEMO_DRONES_PER_FLEET = 5;
     private final UserRepository userRepository;
     private final FleetRepository fleetRepository;
     private final DroneRepository droneRepository;
@@ -48,19 +48,20 @@ public class LocalDemoDataBootstrap {
     protected void seed(String adminEmail, String adminPassword, String operatorEmail, String operatorPassword,
                         String[] deviceKeys) {
         validateDeviceKeys(deviceKeys);
-        Fleet fleet = fleetRepository.findByName("IST-01").orElseGet(() -> {
-            return fleetRepository.save(Fleet.named("IST-01"));
-        });
+        Fleet firstFleet = fleetRepository.findByName("IST-01").orElseGet(() -> fleetRepository.save(Fleet.named("IST-01")));
+        Fleet secondFleet = fleetRepository.findByName("IST-02").orElseGet(() -> fleetRepository.save(Fleet.named("IST-02")));
         createUserIfMissing(adminEmail, adminPassword, "Demo Admin", UserRole.ADMIN, null);
-        createUserIfMissing(operatorEmail, operatorPassword, "Demo Operator", UserRole.OPERATOR, fleet);
-        seedDrones(fleet, deviceKeys);
+        createUserIfMissing(operatorEmail, operatorPassword, "Demo Operator", UserRole.OPERATOR, firstFleet);
+        seedDrones(firstFleet, secondFleet, deviceKeys);
     }
 
-    private void seedDrones(Fleet fleet, String[] deviceKeys) {
+    private void seedDrones(Fleet firstFleet, Fleet secondFleet, String[] deviceKeys) {
         int created = 0;
-        int alreadySeeded = 0;
-        for (int index = 0; index < DEMO_DRONE_COUNT; index++) {
-            String name = "IST-01-DR-%02d".formatted(index + 1);
+        for (int index = 0; index < deviceKeys.length; index++) {
+            int fleetIndex = index / DEMO_DRONES_PER_FLEET;
+            int droneIndex = index % DEMO_DRONES_PER_FLEET + 1;
+            Fleet fleet = fleetIndex == 0 ? firstFleet : secondFleet;
+            String name = "IST-%02d-DR-%02d".formatted(fleetIndex + 1, droneIndex);
             String deviceKeyHash = DeviceKeyHasher.sha256Hex(deviceKeys[index]);
             var existing = droneRepository.findByName(name);
             if (existing.isPresent()) {
@@ -68,17 +69,16 @@ public class LocalDemoDataBootstrap {
                     throw new IllegalStateException("Local demo device key changed for " + name
                             + "; explicit key rotation is required.");
                 }
-                alreadySeeded++;
                 continue;
             }
             droneRepository.save(Drone.provisioned(name, fleet, deviceKeyHash));
             created++;
         }
-        log.info("Local demo drones ready fleetId={} created={} alreadySeeded={}", fleet.getId(), created, alreadySeeded);
+        log.info("Local demo drones ready fleetCount=2 dronesPerFleet={} created={}", DEMO_DRONES_PER_FLEET, created);
     }
 
     private static void validateDeviceKeys(String[] deviceKeys) {
-        if (deviceKeys == null || deviceKeys.length != DEMO_DRONE_COUNT) {
+        if (deviceKeys == null || deviceKeys.length != DEMO_DRONES_PER_FLEET * 2) {
             throw new IllegalStateException("Exactly 10 local demo device keys are required (DEVICE_KEY_IST_01 through DEVICE_KEY_IST_10).");
         }
         Set<String> hashes = new HashSet<>();
@@ -95,13 +95,19 @@ public class LocalDemoDataBootstrap {
 
     private void createUserIfMissing(String email, String rawPassword, String displayName, UserRole role, Fleet fleet) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-        var existingUser = userRepository.findByEmail(normalizedEmail);
+        var existingUser = role == UserRole.OPERATOR
+                ? userRepository.findWithFleetsByEmail(normalizedEmail)
+                : userRepository.findByEmail(normalizedEmail);
         if (existingUser.isPresent()) {
             User user = existingUser.get();
             if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
                 user.setPasswordHash(passwordEncoder.encode(rawPassword));
                 userRepository.save(user);
                 log.info("Local demo account password synchronized role={} email={}", role, normalizedEmail);
+            }
+            if (role == UserRole.OPERATOR) {
+                user.replaceFleets(Set.of(fleet));
+                userRepository.save(user);
             }
             return;
         }

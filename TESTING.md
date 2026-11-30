@@ -1,6 +1,6 @@
 # Test ve doğrulama rehberi
 
-Bu repo için backend'in otomatik testleri, mobil uygulamanın TypeScript kontrolü ve manuel uçtan uca demo adımları aşağıda. Simulator için şu anda otomatik test sınıfı yok; simulator davranışı manuel demo akışıyla doğrulanır. Bu dosya testlerin nasıl çalıştırılacağını söyler; testlerin bu commit'te yeniden çalıştırıldığı anlamına gelmez.
+Bu rehber backend, mobil ve simulator otomatik testlerini ve manuel demo doğrulamasını kapsar.
 
 ## Ön koşullar
 
@@ -50,11 +50,20 @@ cd mobile
 npm test -- --runInBand
 ```
 
-Şu an `mobile/` içinde Jest test dosyası bulunmuyor. Dolayısıyla bu komut çalıştırılabilir test olmadığı bilgisini verebilir; mobil davranışın asıl doğrulaması cihazdaki manuel akıştır. Yeni UI/API mantığı eklenirken bu testleri ekran ve hook testleriyle doldurmak gerekir.
+`src/network/__tests__/api.test.ts`, başarılı JSON ve Bearer header'ını, login 401 mesajını, oturum 401 mesajını ve 403 cevabının aktarılmasını test eder. Jest `jest-expo` preset'i ile çalışır.
 
-## Simulator doğrulaması
+## Simulator otomatik testleri
 
-Simulator için ayrı otomatik test kaynakları şu an yok. Demo üzerinden doğrulayın:
+```sh
+cd simulator
+./mvnw test
+```
+
+`DroneRuntimeTest` hareketli drone'un koordinat/yön/pil değişimini ve STATIC modda telemetry'nin sabit alanlarla üretilmesini kontrol eder. `DroneRuntimeRegistryTest` enabled drone'ların aktif olmasını, disabled/silinmiş drone'ların kaldırılmasını ve yinelenen isimlerin reddedilmesini test eder.
+
+## Simulator uçtan uca doğrulaması
+
+Demo üzerinden HTTP telemetry hattını doğrulayın:
 
 ```sh
 make backend-up
@@ -85,4 +94,4 @@ Mobilde marker/snapshot değişmeli; drone detayında telemetry geçmişinde yen
 
 ## Otomatik testin dışında kalanlar
 
-Gerçek iPhone/Android üzerinde farklı ekran boyutları, Expo Go sürüm uyumu, Wi-Fi erişimi ve native harita görünümü manuel kontrol ister. Mobilde otomatik test dosyaları ve simulator unit testleri henüz yok; teslim sırasında bu sınır açıklanmalıdır.
+Bu ortamda simulator `./mvnw test` Maven'ın `~/.m2/repository/.locks` altındaki kilit dosyasını açamaması; mobil `npm test -- --runInBand` ise `npm` komutu bulunmaması nedeniyle çalıştırılamadı. Gerçek iPhone/Android ekran boyutları, Expo Go sürüm uyumu, Wi-Fi ve native harita görünümü de manuel kontrol ister. Mobil testler API yardımcı fonksiyonunu kapsar; uygulama ekranlarının cihaz üstü uçtan uca testinin yerini tutmaz.

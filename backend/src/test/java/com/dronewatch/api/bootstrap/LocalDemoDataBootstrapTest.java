@@ -23,13 +23,15 @@ import static org.mockito.Mockito.when;
 class LocalDemoDataBootstrapTest {
 
     @Test
-    void seedsTenNamedDronesWithOnlyHashedDeviceKeys() {
+    void seedsTenNamedDronesAcrossTwoFleetsWithOnlyHashedDeviceKeys() {
         UserRepository users = mock(UserRepository.class);
         FleetRepository fleets = mock(FleetRepository.class);
         DroneRepository drones = mock(DroneRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
-        Fleet fleet = Fleet.named("IST-01");
-        when(fleets.findByName("IST-01")).thenReturn(Optional.of(fleet));
+        Fleet firstFleet = Fleet.named("IST-01");
+        Fleet secondFleet = Fleet.named("IST-02");
+        when(fleets.findByName("IST-01")).thenReturn(Optional.of(firstFleet));
+        when(fleets.findByName("IST-02")).thenReturn(Optional.of(secondFleet));
         when(users.findByEmail(anyString())).thenReturn(Optional.of(mock(com.dronewatch.api.user.model.User.class)));
         String[] keys = deviceKeys();
         LocalDemoDataBootstrap bootstrap = new LocalDemoDataBootstrap(users, fleets, drones, encoder);
@@ -40,8 +42,10 @@ class LocalDemoDataBootstrapTest {
         verify(drones, times(10)).save(captured.capture());
         for (int i = 0; i < 10; i++) {
             Drone drone = captured.getAllValues().get(i);
-            assertEquals("IST-01-DR-%02d".formatted(i + 1), drone.getName());
-            assertEquals(fleet, drone.getFleet());
+            int fleetNumber = i / 5 + 1;
+            int droneNumber = i % 5 + 1;
+            assertEquals("IST-%02d-DR-%02d".formatted(fleetNumber, droneNumber), drone.getName());
+            assertEquals(fleetNumber == 1 ? firstFleet : secondFleet, drone.getFleet());
             assertEquals(DeviceKeyHasher.sha256Hex(keys[i]), drone.getDeviceKeyHash());
             assertEquals(false, keys[i].equals(drone.getDeviceKeyHash()));
         }

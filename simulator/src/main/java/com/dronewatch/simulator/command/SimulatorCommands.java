@@ -94,11 +94,13 @@ public class SimulatorCommands {
             for (JsonNode drone : fleetDrones) fleetIdsByDroneName.put(drone.path("name").asText(), accessibleFleetId);
         }
         List<SimulatedDroneConfig> configs = new ArrayList<>(store.load().stream()
-                .filter(config -> !config.name().matches("IST-01-DR-\\d{2}")).toList());
-        for (int i = 1; i <= 10; i++) {
-            String name = "IST-01-DR-%02d".formatted(i);
-            String key = System.getenv("DEVICE_KEY_IST_%02d".formatted(i));
-            if (key == null || key.isBlank()) throw new IllegalStateException("DEVICE_KEY_IST_%02d is missing from the environment".formatted(i));
+                .filter(config -> !config.name().matches("IST-0[12]-DR-0[1-5]")).toList());
+        for (int i = 0; i < 10; i++) {
+            int fleetNumber = i / 5 + 1;
+            int droneNumber = i % 5 + 1;
+            String name = "IST-%02d-DR-%02d".formatted(fleetNumber, droneNumber);
+            String key = System.getenv("DEVICE_KEY_IST_%02d".formatted(i + 1));
+            if (key == null || key.isBlank()) throw new IllegalStateException("DEVICE_KEY_IST_%02d is missing from the environment".formatted(i + 1));
             UUID droneFleetId = fleetIdsByDroneName.get(name);
             if (droneFleetId == null) throw new IllegalStateException("Backend has no accessible demo drone " + name);
             JsonNode drone = findDroneAcrossAccessibleFleets(token, droneFleetId, name);
@@ -107,7 +109,7 @@ public class SimulatorCommands {
                     FlightStatus.IN_FLIGHT, MotionMode.MOVING, true));
         }
         store.save(configs);
-        System.out.println("Saved the 10 backend-seeded demo drones to the private simulator state file.");
+        System.out.println("Saved the 10 backend-seeded demo drones (5 per fleet) to the private simulator state file.");
     }
 
     private void restore(String[] args) throws Exception {
