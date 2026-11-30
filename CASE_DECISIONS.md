@@ -71,8 +71,7 @@ Bu tercihler işleyen ana akışı küçük ve anlaşılır tutuyor. Kapsam büy
 
 ## Daha fazla zaman olsaydı sıradaki adımlar
 
-1. Demo verisini tek komutla ve idempotent biçimde baştan kuran bir seed akışı tamamlar; kullanıcı, roller, iki filo, drone'lar, simülatör cihaz anahtarları ve örnek geçmişin aynı başlangıç durumunda geldiğini doğrulardım.
-2. Mobil ekran/hook testlerini ve simulator hareket/yeniden deneme testlerini ekler; gerçek iPhone ve Android cihazlarda bağlantı kesilmesi, yeniden bağlanma ve küçük ekran kontrollerini otomatikleştirirdim.
+1. Mobil ekran/hook testlerini genişletir, simulator retry/backoff davranışı için test ekler; gerçek iPhone ve Android cihazlarda bağlantı kesilmesi, yeniden bağlanma ve küçük ekran kontrollerini otomatikleştirirdim.
 3. DB şeması için Flyway migration'ları, telemetry saklama/temizleme politikası ve cihaz anahtarı rotasyonu için daha görünür yönetim akışı eklerdim.
 4. Birden çok backend örneğine çıkmadan önce WebSocket event teslimini transactional outbox ve broker ile dayanıklı hale getirirdim.
 5. Gerçek cihaz protokolü, alarm kuralları, geofence ve operasyon ekibinin belirleyeceği erişim/retention gereksinimlerini ürün ekibiyle netleştirirdim.

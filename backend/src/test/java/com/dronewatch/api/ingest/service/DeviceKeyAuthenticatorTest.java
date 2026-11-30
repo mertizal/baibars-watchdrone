@@ -2,6 +2,7 @@ package com.dronewatch.api.ingest.service;
 
 import com.dronewatch.api.drone.model.Drone;
 import com.dronewatch.api.drone.repository.DroneRepository;
+import com.dronewatch.api.fleet.model.Fleet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +38,9 @@ class DeviceKeyAuthenticatorTest {
     @Test
     void hashesRawKeyAndLooksUpDroneByHash() throws Exception {
         Drone drone = mock(Drone.class);
+        Fleet fleet = mock(Fleet.class);
+        when(fleet.getId()).thenReturn(java.util.UUID.randomUUID());
+        when(drone.getFleet()).thenReturn(fleet);
         String expectedHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(RAW_DEVICE_KEY.getBytes(StandardCharsets.UTF_8)));
         when(droneRepository.findByDeviceKeyHash(expectedHash)).thenReturn(Optional.of(drone));

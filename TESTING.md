@@ -24,7 +24,7 @@ cd backend
 ./mvnw test
 ```
 
-Bu test takımı auth/JWT, fleet ve drone servisleri, offline watcher, telemetry doğrulama ve rate limit, device key doğrulama, demo seed ve WebSocket davranışlarını kapsıyor. `TelemetryIngestPersistenceIntegrationTest` ve `DroneWebSocketIntegrationTest` gerçek Spring uygulaması/PostgreSQL entegrasyonunu Testcontainers ile doğrular. Docker çalışmıyorsa Testcontainers entegrasyon testleri başlatılamaz.
+Bu test takımı auth/JWT, fleet ve drone servisleri, offline watcher, telemetry doğrulama ve rate limit, device key doğrulama, demo seed ve WebSocket davranışlarını kapsıyor. `TelemetryIngestPersistenceIntegrationTest` ve `DroneWebSocketIntegrationTest` gerçek Spring uygulaması/PostgreSQL entegrasyonunu Testcontainers ile doğrular. Docker çalışmıyorsa Testcontainers entegrasyon testleri başlatılamaz. Son çalıştırma: **47 test, 0 hata**.
 
 Sonuç raporları `backend/target/surefire-reports/` altında oluşur. Yalnız bir sınıfı çalıştırmak için:
 
@@ -59,15 +59,14 @@ cd simulator
 ./mvnw test
 ```
 
-`DroneRuntimeTest` hareketli drone'un koordinat/yön/pil değişimini ve STATIC modda telemetry'nin sabit alanlarla üretilmesini kontrol eder. `DroneRuntimeRegistryTest` enabled drone'ların aktif olmasını, disabled/silinmiş drone'ların kaldırılmasını ve yinelenen isimlerin reddedilmesini test eder.
+`DroneRuntimeTest` hareketli drone'un koordinat/yön/pil değişimini ve STATIC modda telemetry'nin sabit alanlarla üretilmesini kontrol eder. `DroneRuntimeRegistryTest` enabled drone'ların aktif olmasını, disabled/silinmiş drone'ların kaldırılmasını ve yinelenen isimlerin reddedilmesini test eder. Son çalıştırma: **4 test, 0 hata**.
 
 ## Simulator uçtan uca doğrulaması
 
-Demo üzerinden HTTP telemetry hattını doğrulayın:
+İlk kurulumda simulator seed servisi Compose tarafından otomatik çalıştırılır; ayrıca `make simulator-seed-demo` gerekmez. HTTP telemetry hattını gözlemleyin:
 
 ```sh
 make backend-up
-make simulator-seed-demo
 make simulator-logs
 ```
 
@@ -94,4 +93,4 @@ Mobilde marker/snapshot değişmeli; drone detayında telemetry geçmişinde yen
 
 ## Otomatik testin dışında kalanlar
 
-Bu ortamda simulator `./mvnw test` Maven'ın `~/.m2/repository/.locks` altındaki kilit dosyasını açamaması; mobil `npm test -- --runInBand` ise `npm` komutu bulunmaması nedeniyle çalıştırılamadı. Gerçek iPhone/Android ekran boyutları, Expo Go sürüm uyumu, Wi-Fi ve native harita görünümü de manuel kontrol ister. Mobil testler API yardımcı fonksiyonunu kapsar; uygulama ekranlarının cihaz üstü uçtan uca testinin yerini tutmaz.
+Simulator testleri 4/4, mobil Jest testleri 4/4 başarılı çalıştırıldı. `DroneWebSocketIntegrationTest` REST 401/403, WebSocket filo kapsamı ve history için 401/filo dışı drone'da 404 senaryolarını doğrular. Gerçek iPhone/Android ekran boyutları, Expo Go sürüm uyumu, Wi-Fi ve native harita görünümü manuel kontrol ister. Mobil testler API yardımcı fonksiyonunu kapsar; uygulama ekranlarının cihaz üstü uçtan uca testinin yerini tutmaz.

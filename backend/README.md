@@ -17,9 +17,9 @@ The backend provides JWT login, fleet snapshots, drone detail and history reads,
 
 ## Local secrets
 
-Copy the root `.env.example` to `.env` and replace placeholders. Generate the JWT signing key locally with `openssl rand -base64 32`. The application refuses a missing, invalid, or shorter-than-32-byte key. Never commit `.env` or a real key.
+For the case demo, rename the root `.env.example` to `.env` and use its bundled local values. No OpenSSL key generation is required. These public demo credentials/keys are for local use only; use unique secrets outside this demo.
 
-In the local profile, startup creates the `IST-01` fleet, demo accounts, and ten drones named `IST-01-DR-01` through `IST-01-DR-10`. Each drone uses `DEVICE_KEY_IST_01` through `DEVICE_KEY_IST_10` from the ignored root `.env`; the database stores only each key's SHA-256 hash. The seed is repeatable: existing drones with matching keys are kept, while a changed key fails startup instead of silently invalidating simulator credentials. If rotating a demo drone key, update its matching `.env` value to the one-time response before restarting the backend.
+In the local profile, startup creates two fleets (`IST-01`, `IST-02`), the demo admin/operator accounts, and ten drones split five per fleet. The operator is assigned only to `IST-01`. Each drone uses a distinct `DEVICE_KEY_IST_01` through `DEVICE_KEY_IST_10`; only SHA-256 hashes are stored in the database. After the API is healthy, Compose runs `dronewatch-simulator-seed`, which writes these ten devices into the private simulator state volume. The simulator then starts sending telemetry without a manual seed command. The seed is repeatable: matching records are kept; changed device keys fail startup rather than silently breaking credentials.
 
 ## Adding a drone
 
@@ -31,7 +31,7 @@ Telemetry ingest uses an in-memory per-drone token bucket: 20 requests can arriv
 
 ## Local containers and API docs
 
-`make backend-up` builds and starts three containers: `dronewatch-backend-api`, `dronewatch-simulator`, and `dronewatch-postgres`. Swagger UI and the OpenAPI JSON endpoint are provided by Springdoc inside the API container. Only the Actuator health/readiness endpoint is exposed for container health checks; application metrics are not exposed. In the local profile, visit `http://localhost:8080/swagger-ui.html` or `http://localhost:8080/v3/api-docs`. Docs are disabled outside the local profile by default. `make backend-down` stops containers while retaining both database and simulator-state volumes.
+`make backend-up` builds and starts the API, PostgreSQL, simulator, and mobile development server. A one-shot `dronewatch-simulator-seed` container prepares the simulator state after the API is healthy, then exits successfully. Swagger UI and OpenAPI JSON are served inside the API container. On the host, open `http://localhost:8091/swagger-ui.html` or `http://localhost:8091/v3/api-docs`. `make backend-down` stops containers while retaining database and simulator-state volumes.
 
 ## Authentication
 

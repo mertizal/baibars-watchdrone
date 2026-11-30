@@ -7,6 +7,8 @@ import com.dronewatch.api.drone.model.DroneStatus;
 import com.dronewatch.api.drone.repository.DroneRepository;
 import com.dronewatch.api.fleet.model.Fleet;
 import com.dronewatch.api.fleet.repository.FleetRepository;
+import com.dronewatch.api.history.model.TelemetryRecord;
+import com.dronewatch.api.history.repository.TelemetryRecordRepository;
 import com.dronewatch.api.ingest.dto.TelemetryIngestRequest;
 import com.dronewatch.api.ingest.service.TelemetryIngestService;
 import com.dronewatch.api.user.model.User;
@@ -68,6 +70,7 @@ class DroneWebSocketIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private FleetRepository fleetRepository;
     @Autowired private DroneRepository droneRepository;
+    @Autowired private TelemetryRecordRepository telemetryRecordRepository;
     @Autowired private JwtTokenService jwtTokenService;
     @Autowired private TelemetryIngestService telemetryIngestService;
     @Autowired private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
@@ -202,6 +205,36 @@ class DroneWebSocketIntegrationTest {
         var adminFleets = get(client, "/api/v1/fleets", adminToken);
         assertEquals(200, adminFleets.statusCode(), adminFleets.body());
         assertTrue(objectMapper.readTree(adminFleets.body()).toString().contains(otherFleet.getId().toString()));
+    }
+
+    @Test
+    void historyQueriesRequireAuthenticationAndHideUnassignedFleetData() throws Exception {
+        Fleet assignedFleet = fleetRepository.saveAndFlush(Fleet.named("HISTORY-Assigned-" + UUID.randomUUID()));
+        Fleet otherFleet = fleetRepository.saveAndFlush(Fleet.named("HISTORY-Other-" + UUID.randomUUID()));
+        User operator = User.account("history-operator-" + UUID.randomUUID() + "@example.test", "unused", "History operator", UserRole.OPERATOR);
+        operator.getFleets().add(assignedFleet);
+        operator = userRepository.saveAndFlush(operator);
+        String assignedKey = "history-assigned-key-" + UUID.randomUUID();
+        String otherKey = "history-other-key-" + UUID.randomUUID();
+        Drone assignedDrone = droneRepository.saveAndFlush(Drone.provisioned("History-Assigned-" + UUID.randomUUID(), assignedFleet, sha256(assignedKey)));
+        Drone otherDrone = droneRepository.saveAndFlush(Drone.provisioned("History-Other-" + UUID.randomUUID(), otherFleet, sha256(otherKey)));
+        Instant now = Instant.now();
+        telemetryRecordRepository.saveAndFlush(TelemetryRecord.builder().droneId(assignedDrone.getId()).ts(now)
+                .receivedAt(now).lat(36.8).lng(34.5).altitudeM(80).speedMs(5).headingDeg(90)
+                .batteryPct(90).status(DroneStatus.IN_FLIGHT).build());
+        telemetryRecordRepository.saveAndFlush(TelemetryRecord.builder().droneId(otherDrone.getId()).ts(now)
+                .receivedAt(now).lat(36.9).lng(34.6).altitudeM(80).speedMs(5).headingDeg(90)
+                .batteryPct(90).status(DroneStatus.IN_FLIGHT).build());
+        String token = jwtTokenService.issue(operator).value();
+        HttpClient client = HttpClient.newHttpClient();
+
+        assertEquals(401, get(client, "/api/v1/drones/" + assignedDrone.getId() + "/telemetry?limit=10", null).statusCode());
+        var allowed = get(client, "/api/v1/drones/" + assignedDrone.getId() + "/telemetry?limit=10", token);
+        assertEquals(200, allowed.statusCode(), allowed.body());
+        assertEquals(1, objectMapper.readTree(allowed.body()).size());
+
+        var hidden = get(client, "/api/v1/drones/" + otherDrone.getId() + "/telemetry?limit=10", token);
+        assertEquals(404, hidden.statusCode(), "history for an unassigned fleet must not be disclosed");
     }
 
     @Test
